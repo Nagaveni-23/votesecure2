@@ -1,42 +1,82 @@
 
-
 import express from "express";
-import cors from "cors";
+import mongoose from "mongoose";
 import dotenv from "dotenv";
+import cors from "cors";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import votingRoutes from "./routes/voting.js";
 
 dotenv.config();
 
 const app = express();
+const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 
-app.use(cors({
-  origin: "http://localhost:5173"
-}));
+// Middleware
+app.use(cors());
 app.use(express.json());
+
+// Static files
+app.use(
+  "/api/uploads",
+  express.static(path.join(backendDirectory, "uploads"), {
+    dotfiles: "deny",
+    index: false,
+    setHeaders(response) {
+      response.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  })
+);
+
+app.use(
+  "/api/demo-assets",
+  express.static(
+    path.join(backendDirectory, "assets", "demo-candidates"),
+    {
+      dotfiles: "deny",
+      index: false,
+      setHeaders(response) {
+        response.setHeader("X-Content-Type-Options", "nosniff");
+      },
+    }
+  )
+);
+
+app.use(
+  "/api/result-files",
+  express.static(path.join(backendDirectory, "uploads", "results"), {
+    dotfiles: "deny",
+    index: false,
+  })
+);
+
+// Home route
+app.get("/", (req, res) => {
+  res.json({
+    message: "VoteSecure Backend is running",
+  });
+});
 
 // API routes
 app.use("/api/auth", authRoutes);
-app.use("/api", votingRoutes);
+app.use("/api/voting", votingRoutes);
 
-// Test route
-app.get("/", (req, res) => {
-  res.send("E-Voting Backend is Running Successfully!");
-});
+// Server configuration
+const PORT = process.env.PORT || 5000;
 
-// Start server
-const startServer = async () => {
-  try {
-    await connectDB();
+// MongoDB connection
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("MongoDB Connected Successfully");
 
-    app.listen(process.env.PORT || 5000, () => {
-      console.log("Server running on port 5000");
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
     });
-  } catch (error) {
-    console.error("Server startup failed:", error.message);
-  }
-};
-
-startServer();
+  })
+  .catch((error) => {
+    console.error("MongoDB Connection Failed:", error.message);
+    process.exit(1);
+  });

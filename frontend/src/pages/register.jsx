@@ -16,7 +16,7 @@ function Register() {
     setError("");
 
     try {
-      const response = await api.post("/auth/register", {
+      const response = await api.post("/auth/register",{
         name,
         email,
         password

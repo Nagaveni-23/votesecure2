@@ -1,5 +1,4 @@
 
-import React from "react";
 import { NavLink } from "react-router-dom";
 import "./Dashboard.css";
 
@@ -117,3 +116,4 @@ function Dashboard({ user, onLogout }) {
 }
 
 export default Dashboard;
+
